@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071d19"><meta name="description" content="مكتبة صوتية للقرآن الكريم بصوت الشيخ الشحات محمد أنور">
+  <title>وِرد | الشحات محمد أنور</title>
+  <link rel="manifest" href="./manifest.json"><link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+<div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="الرئيسية"><span class="brand-mark">۞</span><span><b>وِرد</b><small>مصحفك الصوتي</small></span></a>
+  <div class="top-actions"><button id="installBtn" class="icon-btn" hidden title="تثبيت التطبيق">⇩</button><button id="themeBtn" class="icon-btn" title="تغيير المظهر">☼</button></div>
+</header>
+<main class="shell">
+  <section class="hero">
+    <div class="hero-copy"><span class="eyebrow"><i></i> تلاوات خاشعة • رواية حفص</span><h1>أنصت بقلبك،<br><em>واطمئن بذكرك.</em></h1>
+      <p>القرآن الكريم بصوت الشيخ القارئ<br><strong>الشحات محمد أنور</strong></p>
+      <div class="hero-meta"><span>114 سورة</span><span>مصر</span><span>حفص عن عاصم</span></div>
+    </div>
+    <div class="ornament" aria-hidden="true"><div class="ornament-inner"><span>﷽</span><b>القرآن الكريم</b><small>نُورٌ عَلَى نُور</small></div></div>
+  </section>
+  <section class="continue-card" id="continueCard">
+    <div class="continue-icon">♫</div><div class="continue-copy"><small>تابع الاستماع</small><strong id="continueName">ابدأ رحلتك مع القرآن</strong><span id="continueHint">اختر سورة من المكتبة</span></div>
+    <button id="continueBtn" class="round-play" aria-label="متابعة الاستماع">▶</button>
+  </section>
+  <section class="section-head"><div><span class="eyebrow">مكتبة التلاوات</span><h2>سور القرآن الكريم</h2></div><span class="count" id="surahCount">114 سورة</span></section>
+  <div class="tools"><label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="ابحث عن سورة..." autocomplete="off"></label>
+    <div class="filters"><button class="filter active" data-filter="all">الكل</button><button class="filter" data-filter="مكية">مكية</button><button class="filter" data-filter="مدنية">مدنية</button><button class="filter" data-filter="downloaded">المحفوظة</button></div>
+  </div>
+  <section id="surahGrid" class="surah-grid" aria-live="polite"></section>
+  <section class="download-panel"><div><span class="eyebrow">استمع دون اتصال</span><h3>تلاواتك المحفوظة</h3><p id="storageText">حمّل السور التي تحبها لتستمع إليها في أي وقت.</p></div><div class="storage-wrap"><div class="storage-track"><i id="storageBar"></i></div><small id="storageLabel">0 سورة محفوظة</small></div></section>
+  <footer><span>وِرد ۞</span><p>مشغل للاستماع إلى التلاوات الصوتية. حقوق التسجيلات لأصحابها ومصادرها.</p><a href="https://surahquran.com/mp3/Alshahat_M_Anwar/" target="_blank" rel="noopener">مصدر التلاوات: سورة قرآن ↗</a></footer>
+</main>
+<div id="player" class="player">
+  <div class="player-top"><div class="now-playing"><span class="playing-bars"><i></i><i></i><i></i></span><div><small>يُتلى الآن</small><strong id="playerTitle">اختر سورة للبدء</strong></div></div><button id="closePlayer" class="subtle-btn" aria-label="إغلاق المشغل">⌄</button></div>
+  <div class="progress-row"><span id="currentTime">0:00</span><input id="seek" type="range" min="0" max="100" value="0"><span id="duration">0:00</span></div>
+  <div class="controls"><button id="prevBtn" class="control-btn" aria-label="السابق">⏮</button><button id="playBtn" class="main-play" aria-label="تشغيل">▶</button><button id="nextBtn" class="control-btn" aria-label="التالي">⏭</button><button id="repeatBtn" class="control-btn small-control" aria-label="تكرار" title="تكرار السورة">↻</button><button id="downloadCurrent" class="control-btn small-control" aria-label="حفظ دون اتصال" title="حفظ دون اتصال">⇩</button></div>
+  <audio id="audio" preload="metadata"></audio>
+</div>
+<div id="toast" class="toast" role="status"></div>
+<script src="./js/surahs.js"></script><script src="./js/app.js"></script>
+</body></html>

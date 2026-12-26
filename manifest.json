@@ -1,0 +1,21 @@
+{
+  "name": "وِرد | الشحات محمد أنور",
+  "short_name": "وِرد",
+  "description": "القرآن الكريم بصوت الشيخ الشحات محمد أنور",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071d19",
+  "theme_color": "#071d19",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
