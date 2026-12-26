@@ -176,5 +176,6 @@ render();syncFromAPI();
 $("#sleepBtn").onclick=e=>{e.stopPropagation();const m=$("#sleepMenu");m.hidden=!m.hidden;m.classList.toggle("show",!m.hidden)};
 document.querySelectorAll(".sleep-chips .chip").forEach(c=>c.onclick=()=>{if(c.dataset.end){sleepSetEnd()}else{sleepSetMinutes(+c.dataset.min)}});
 $("#sleepCancel").onclick=()=>{sleepClear();$("#sleepMenu").classList.remove("show");$("#sleepMenu").hidden=true;toast("تم إلغاء المؤقّت")};
+$("#sleepCustomBtn").onclick=()=>{const v=+$("#sleepCustom").value;if(!v||v<1||v>300){toast("أدخل مدة بين 1 و300 دقيقة");return}sleepSetMinutes(v);$("#sleepCustom").value=""};
 document.addEventListener("click",e=>{if(!e.target.closest("#sleepMenu,#sleepBtn")){$("#sleepMenu").classList.remove("show");$("#sleepMenu").hidden=true}});
 
