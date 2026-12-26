@@ -2,11 +2,29 @@ const $=s=>document.querySelector(s), audio=$("#audio");
 const DB_NAME="wird-audio-v1", STORE="tracks";
 let db, current=null, repeat=false, deferredInstall=null, activeFilter="all", downloaded=new Set();
 let speedIdx=0; const RATES=[1,1.25,1.5,2,0.75];
-/* Sources in order: 1) Way2Quran CDN (Cloudflare, fast) — stored in surahs.js as s.audio
-   2) Archive.org item direct server  3) Archive.org canonical download URL (survives server moves) */
+/* Live data source: Shahat-Quran-API on GitHub Pages (free). Bundled surahs.js stays as offline fallback. */
+const API_URL="https://abdelmaksoud-ph.github.io/Shahat-Quran-API/api/v1/surahs.json";
+/* Sources in order: API primary (Way2Quran CDN) -> API fallbacks -> Archive.org direct -> Archive.org canonical */
 const archiveDirect=id=>"https://ia800605.us.archive.org/14/items/way2sona_20151219_2128/"+String(id).padStart(3,"0")+".mp3";
 const archiveCanon=id=>"https://archive.org/download/way2sona_20151219_2128/"+String(id).padStart(3,"0")+".mp3";
-const urlsFor=s=>[s.audio,archiveDirect(s.id),archiveCanon(s.id)];
+const urlsFor=s=>[...new Set([s.audio,...(s.fallbacks||[]),archiveDirect(s.id),archiveCanon(s.id)])];
+async function syncFromAPI(){
+  try{
+    const r=await fetch(API_URL);if(!r.ok)throw Error("HTTP "+r.status);
+    const data=await r.json();const list=data.surahs;
+    if(!Array.isArray(list)||list.length!==114)throw Error("Unexpected API payload");
+    const byId=new Map(window.SURAHS.map(s=>[s.id,s]));
+    window.SURAHS=list.map(s=>{
+      const b=byId.get(s.id)||{};
+      return {id:s.id,name:s.name,ayahs:s.ayahs,type:s.type,
+        audio:s.audio?.primary||b.audio,fallbacks:s.audio?.fallbacks||[],
+        sourcePage:b.sourcePage||("https://surahquran.com/mp3/Alshahat_M_Anwar/"+s.id+".html")};
+    });
+    if(current)current=window.SURAHS.find(s=>s.id===current.id)||current;
+    render();
+    if(!localStorage.getItem("wird-api-synced")){localStorage.setItem("wird-api-synced","1");toast("تم تحميل سور القرآن من API")}
+  }catch(e){console.info("API unavailable, using bundled data",e)}
+}
 let playSeq=0, srcIdx=0;
 const preloader=new Audio(); preloader.preload="metadata";
 const SVG_PLAY='<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
@@ -158,5 +176,5 @@ applyTheme(localStorage.getItem("wird-theme")==="light");
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("#installBtn").hidden=false});
 $("#installBtn").onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("#installBtn").hidden=true};
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
-render();
+render();syncFromAPI();
 (async()=>{try{await openDB();await refreshDownloads();const last=Number(localStorage.getItem("wird-last"));if(last){current=window.SURAHS.find(s=>s.id===last);if(current)updatePlayer()}}catch(e){console.error(e);render();toast("التخزين المحلي غير متاح في هذا المتصفح. الاستماع يعمل كالمعتاد.")}})();
