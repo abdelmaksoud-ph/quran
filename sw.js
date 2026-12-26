@@ -1,4 +1,4 @@
-const CACHE = "wird-shell-v8";
+const CACHE = "wird-shell-v10";
 const CORE = ["./", "./index.html", "./css/style.css", "./js/surahs.js", "./js/app.js", "./manifest.json", "./assets/icon.svg", "./assets/icon-192.png", "./assets/icon-512.png"];
 
 self.addEventListener("install", e => e.waitUntil(
@@ -15,31 +15,19 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
 
-  // Pages: network-first so a new deploy is picked up immediately.
-  if (e.request.mode === "navigate") {
-    e.respondWith(
-      fetch(e.request)
-        .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put("./index.html", copy));
-          return res;
-        })
-        .catch(() => caches.match("./index.html"))
-    );
-    return;
-  }
-
-  // Assets: stale-while-revalidate (instant from cache, refresh in background).
+  // Network-first for everything same-origin: HTML/JS/CSS always stay in sync
+  // after a deploy. The cache is only the offline fallback.
   e.respondWith(
-    caches.match(e.request).then(hit => {
-      const network = fetch(e.request).then(res => {
+    fetch(e.request)
+      .then(res => {
         if (res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(e.request, copy));
         }
         return res;
-      }).catch(() => hit);
-      return hit || network;
-    })
+      })
+      .catch(() =>
+        caches.match(e.request).then(hit => hit || (e.request.mode === "navigate" ? caches.match("./index.html") : undefined))
+      )
   );
 });

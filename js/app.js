@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s), audio=$("#audio");
 const DB_NAME="wird-audio-v1", STORE="tracks";
-let db, current=null, repeat=false, deferredInstall=null, activeFilter="all", downloaded=new Set();
+let db, current=null, repeat=false, activeFilter="all", downloaded=new Set();
 let speedIdx=0; const RATES=[1,1.25,1.5,2,0.75];
 /* Live data source: Shahat-Quran-API on GitHub Pages (free). Bundled surahs.js stays as offline fallback. */
 const API_URL="https://abdelmaksoud-ph.github.io/Shahat-Quran-API/api/v1/surahs.json";
@@ -29,8 +29,6 @@ let playSeq=0, srcIdx=0;
 const preloader=new Audio(); preloader.preload="metadata";
 const SVG_PLAY='<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
 const SVG_PAUSE='<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
-const SVG_PLAY_S='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
-const SVG_PAUSE_S='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 const SVG_DL='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
 const SVG_OK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 const SVG_ROW_PLAY='<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
@@ -101,15 +99,13 @@ function updatePlayer(){
   if(!current)return;
   const playing=!audio.paused;
   $("#playerTitle").textContent="سورة "+current.name;
-  $("#miniTitle").textContent="سورة "+current.name;
   $("#playBtn").innerHTML=playing?SVG_PAUSE:SVG_PLAY;
-  $("#miniPlayBtn").innerHTML=playing?SVG_PAUSE_S:SVG_PLAY_S;
   document.body.classList.toggle("playing",playing);
   $("#continueName").textContent="تابع: سورة "+current.name;
   $("#continueHint").textContent="الشيخ الشحات محمد أنور • "+current.ayahs+" آية";
   document.title=(playing?"▶ ":"")+"سورة "+current.name+" | الشحات محمد أنور";
   if("mediaSession" in navigator)navigator.mediaSession.playbackState=playing?"playing":"paused";
-  updateMini();
+  $("#player").classList.add("show");
 }
 /* Cheap row-state sync — avoids rebuilding all 114 rows on every play/pause (mobile jank). */
 function updateRowStates(){
@@ -122,6 +118,9 @@ function updateRowStates(){
 }
 function togglePlay(){
   if(!current){playSurah(Number(localStorage.getItem("wird-last"))||1);return}
+  /* After a reload the last surah is restored but its audio was never loaded —
+     play() on an empty element does nothing, so load it properly first. */
+  if(!audio.currentSrc){playSurah(current.id);return}
   if(audio.paused)audio.play().catch(()=>toast("تعذر التشغيل"));else audio.pause();
   updatePlayer();updateRowStates();
 }
@@ -132,11 +131,6 @@ async function downloadSurah(id){
   try{let res=null;for(const u of urlsFor(s)){try{const r=await fetch(u,{mode:"cors"});if(r.ok){res=r;break}}catch(e){console.warn("download source failed, trying fallback",u,e)}}if(!res)throw Error("All sources failed");const blob=await res.blob();if(!blob.type.includes("audio")&&blob.size<10000)throw Error("Invalid audio");await saveTrack({id:s.id,name:s.name,blob,size:blob.size,savedAt:Date.now()});await refreshDownloads();toast("تم حفظ سورة "+s.name+" دون اتصال.")}
   catch(e){console.error(e);toast("المصدر لا يسمح بالحفظ المباشر من المتصفح. استخدم رابط التحميل من صفحة السورة.")}
 }
-/* Mini-player visibility: show when the featured player is off-screen */
-let playerVisible=true;
-function updateMini(){$("#miniPlayer").classList.toggle("show",!playerVisible&&!!current)}
-new IntersectionObserver(en=>{playerVisible=en[0].isIntersecting;updateMini()},{threshold:0.05}).observe($("#player"));
-
 $("#surahGrid").addEventListener("click",e=>{
   const d=e.target.closest("[data-download]");if(d){downloadSurah(d.dataset.download);return}
   const p=e.target.closest("[data-play]");if(p){playSurah(p.dataset.play);return}
@@ -145,16 +139,13 @@ $("#surahGrid").addEventListener("click",e=>{
 $("#searchInput").addEventListener("input",render);
 document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeFilter=b.dataset.filter;render()}));
 $("#playBtn").onclick=togglePlay;
-$("#miniPlayBtn").onclick=togglePlay;
-$("#continueBtn").onclick=()=>current?togglePlay():playSurah(Number(localStorage.getItem("wird-last"))||1);
+$("#continueBtn").onclick=()=>togglePlay();
 $("#prevBtn").onclick=()=>playSurah(Math.max(1,(current?.id||2)-1));
 $("#nextBtn").onclick=()=>playSurah(Math.min(114,(current?.id||0)+1));
-$("#miniNextBtn").onclick=()=>playSurah(Math.min(114,(current?.id||0)+1));
 $("#repeatBtn").onclick=()=>{repeat=!repeat;$("#repeatBtn").classList.toggle("active",repeat);toast(repeat?"تم تفعيل تكرار السورة":"تم إيقاف التكرار")};
 $("#speedBtn").onclick=()=>{speedIdx=(speedIdx+1)%RATES.length;audio.playbackRate=RATES[speedIdx];$("#speedBtn").textContent=RATES[speedIdx]+"×";toast("سرعة التلاوة "+RATES[speedIdx]+"×")};
 $("#downloadCurrent").onclick=()=>current&&downloadSurah(current.id);
 $("#closePlayer").onclick=()=>$("#player").classList.toggle("collapsed");
-$("#miniPlayer").addEventListener("click",e=>{if(e.target.closest("button"))return;$("#player").classList.remove("collapsed");$("#player").scrollIntoView({behavior:"smooth",block:"center"})});
 audio.addEventListener("play",updatePlayer);
 audio.addEventListener("waiting",()=>$("#playBtn").classList.add("loading"));
 audio.addEventListener("playing",()=>$("#playBtn").classList.remove("loading"));
@@ -173,8 +164,6 @@ document.addEventListener("keydown",e=>{
 function applyTheme(light){document.body.classList.toggle("light",light);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=light?"#f4f1e6":"#06110f"}
 $("#themeBtn").onclick=()=>{applyTheme(!document.body.classList.contains("light"));localStorage.setItem("wird-theme",document.body.classList.contains("light")?"light":"dark")};
 applyTheme(localStorage.getItem("wird-theme")==="light");
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("#installBtn").hidden=false});
-$("#installBtn").onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("#installBtn").hidden=true};
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
 render();syncFromAPI();
 (async()=>{try{await openDB();await refreshDownloads();const last=Number(localStorage.getItem("wird-last"));if(last){current=window.SURAHS.find(s=>s.id===last);if(current)updatePlayer()}}catch(e){console.error(e);render();toast("التخزين المحلي غير متاح في هذا المتصفح. الاستماع يعمل كالمعتاد.")}})();

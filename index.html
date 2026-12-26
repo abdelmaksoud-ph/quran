@@ -16,9 +16,6 @@
     <span><b>وِرد</b><small>الشحات محمد أنور</small></span>
   </a>
   <div class="top-actions">
-    <button id="installBtn" class="icon-btn" hidden title="تثبيت التطبيق" aria-label="تثبيت التطبيق">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-    </button>
     <button id="themeBtn" class="icon-btn" title="تغيير المظهر" aria-label="تغيير المظهر">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
     </button>
@@ -29,9 +26,9 @@
   <!-- ═══ Reciter hero — like the reference page: photo, name, tags ═══ -->
   <section class="hero">
     <div class="hero-info">
-      <span class="eyebrow"><i></i> المصحف المرتل كاملًا · تلاوات خاشعة</span>
-      <h1>الشيخ<br><em>الشحّات محمد أنور</em></h1>
-      <p class="hero-sub">القرآن الكريم كاملًا بصوت الشيخ الشحات محمد أنور، برواية حفص عن عاصم — استمع إلى السور وحمّلها للاستماع دون اتصال، في أي وقت ومن أي مكان.</p>
+      <span class="eyebrow"><i></i> تلاوات القرآن الكريم</span>
+      <h1>الشيخ<br><em>الشحات محمد أنور</em></h1>
+      <p class="hero-sub">هنا سور القرآن الكريم كاملة بصوت الشيخ الشحات محمد أنور، برواية حفص عن عاصم. اضغط على أي سورة للاستماع إليها، ويمكنك تحميلها والاستماع إليها بدون إنترنت.</p>
       <div class="tags">
         <span class="tag gold">۞ حفص عن عاصم</span>
         <span class="tag">مصر</span>
@@ -45,43 +42,6 @@
         </button>
       </div>
     </div>
-  </section>
-
-  <!-- ═══ Featured player — directly under the hero, like the reference ═══ -->
-  <section id="player" class="player-card">
-    <div class="player-head">
-      <div class="now-playing">
-        <span class="eq" id="eqBars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <div><small>يُتلى الآن</small><strong id="playerTitle">اختر سورة للبدء</strong></div>
-      </div>
-      <button id="closePlayer" class="ghost-btn" aria-label="إخفاء المشغل" title="إخفاء">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
-    </div>
-    <div class="progress-row">
-      <span id="currentTime">0:00</span>
-      <input id="seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="التنقل في التلاوة">
-      <span id="duration">0:00</span>
-    </div>
-    <div class="controls">
-      <button id="downloadCurrent" class="ctl small" title="حفظ دون اتصال" aria-label="حفظ دون اتصال">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-      </button>
-      <button id="repeatBtn" class="ctl small" title="تكرار السورة" aria-label="تكرار السورة">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
-      </button>
-      <button id="prevBtn" class="ctl" aria-label="السورة السابقة">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M16 6h2v12h-2zM4 6v12l10.5-6z"/></svg>
-      </button>
-      <button id="playBtn" class="main-play" aria-label="تشغيل أو إيقاف">
-        <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-      </button>
-      <button id="nextBtn" class="ctl" aria-label="السورة التالية">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 6h2v12H6zM20 6v12L9.5 12z"/></svg>
-      </button>
-      <button id="speedBtn" class="speed-btn" title="سرعة التلاوة" aria-label="سرعة التلاوة">1×</button>
-    </div>
-    <audio id="audio" preload="metadata"></audio>
   </section>
 
   <!-- ═══ Sticky search + filters ═══ -->
@@ -121,21 +81,47 @@
 
   <footer>
     <span class="foot-mark">۞</span>
-    <p>وِرد — مشغّل متخصص في تلاوات الشيخ الشحات محمد أنور رحمه الله. حقوق التسجيلات لأصحابها ومصادرها.</p>
-    <a href="https://surahquran.com/mp3/Alshahat_M_Anwar/" target="_blank" rel="noopener">مصدر التلاوات: سورة قرآن ↗</a>
+    <p>وِرد — تطبيق للاستماع إلى تلاوات الشيخ الشحات محمد أنور رحمه الله.</p>
+    <p>بيانات التلاوات تأتي من <a href="https://abdelmaksoud-ph.github.io/Shahat-Quran-API/api/v1/surahs.json" target="_blank" rel="noopener">Shahat Quran API</a>، وهو صدقة جارية — الاستخدام مجاني للجميع.</p>
+    <p>حقوق التسجيلات لأصحابها. المصادر: <a href="https://way2quran.com/ar/reciters/al-shahat-muhammad-anwar" target="_blank" rel="noopener">Way2Quran</a> و<a href="https://archive.org/details/way2sona_20151219_2128" target="_blank" rel="noopener">Internet Archive</a>.</p>
   </footer>
 </main>
 
-<!-- ═══ Floating mini-player (appears when the featured player scrolls away) ═══ -->
-<div id="miniPlayer" class="mini-player">
-  <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
-  <div class="mini-meta"><small>الشحات محمد أنور</small><strong id="miniTitle">اختر سورة</strong></div>
-  <button id="miniPlayBtn" class="mini-main" aria-label="تشغيل أو إيقاف">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-  </button>
-  <button id="miniNextBtn" class="mini-next" aria-label="السورة التالية">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 6h2v12H6zM20 6v12L9.5 12z"/></svg>
-  </button>
+<!-- ═══ Floating player — the only player, appears once a surah is chosen ═══ -->
+<div id="player" class="player-dock" role="region" aria-label="مشغل التلاوة">
+  <div class="player-head">
+    <div class="now-playing">
+      <span class="eq" id="eqBars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div><small>يُتلى الآن</small><strong id="playerTitle">اختر سورة للاستماع</strong></div>
+    </div>
+    <button id="closePlayer" class="ghost-btn" aria-label="تصغير المشغل" title="تصغير">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </div>
+  <div class="progress-row">
+    <span id="currentTime">0:00</span>
+    <input id="seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="التنقل في التلاوة">
+    <span id="duration">0:00</span>
+  </div>
+  <div class="controls">
+    <button id="downloadCurrent" class="ctl small" title="حفظ دون اتصال" aria-label="حفظ دون اتصال">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+    </button>
+    <button id="repeatBtn" class="ctl small" title="تكرار السورة" aria-label="تكرار السورة">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+    </button>
+    <button id="prevBtn" class="ctl" aria-label="السورة السابقة">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M16 6h2v12h-2zM4 6v12l10.5-6z"/></svg>
+    </button>
+    <button id="playBtn" class="main-play" aria-label="تشغيل أو إيقاف">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button id="nextBtn" class="ctl" aria-label="السورة التالية">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 6h2v12H6zM20 6v12L9.5 12z"/></svg>
+    </button>
+    <button id="speedBtn" class="speed-btn" title="سرعة التلاوة" aria-label="سرعة التلاوة">1×</button>
+  </div>
+  <audio id="audio" preload="metadata"></audio>
 </div>
 
 <div id="toast" class="toast" role="status"></div>
