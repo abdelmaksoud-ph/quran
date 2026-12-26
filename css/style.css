@@ -17,7 +17,8 @@ body{
   background-attachment:fixed;
 }
 ::selection{background:var(--gold);color:#15231b}
-button{font:inherit}
+button{font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
 /* ── Header ─────────────────────────────── */
 .topbar{
@@ -229,21 +230,63 @@ body.light .toolbar{background:linear-gradient(180deg,var(--bg) 72%,transparent)
 body.light .progress-row input::-webkit-slider-thumb{border-color:#fdfbf2}
 
 /* ── Responsive ─────────────────────────── */
+/* Single-column surah list on tablets & phones (≤900px) */
+@media(max-width:900px){
+  .surah-list{grid-template-columns:1fr}
+}
 @media(max-width:760px){
-  .shell{padding:0 16px 50px}
+  .shell{padding:0 16px 90px}
   .topbar{padding:0 16px}
-  .hero{grid-template-columns:1fr;gap:34px;padding-top:28px;text-align:center}
+  .hero{padding:34px 0 22px}
   .hero-sub{margin:auto}
   .tags,.hero-cta{display:flex;justify-content:center}
   .eyebrow{justify-content:center}
-  .player-card{padding:18px 16px 14px}
-  .surah-list{grid-template-columns:1fr}
+  .cta-play{width:100%;justify-content:center}
+
+  /* Mobile player: compact card, transport row that always fits the screen */
+  .player-card{margin-top:10px;padding:18px 16px 14px;border-radius:22px}
+  .now-playing strong{font-size:20px}
+  .progress-row{margin:12px 0 0;gap:10px}
+  .progress-row input{height:6px}
+  .progress-row input::-webkit-slider-thumb{width:18px;height:18px}
+  .controls{
+    display:grid;grid-template-columns:38px 38px 44px 62px 44px 46px;
+    justify-content:center;align-items:center;column-gap:8px;margin-top:10px;
+  }
+  .ctl{width:44px;height:44px}
+  .ctl.small{width:38px;height:38px}
+  .ctl.small svg{width:17px;height:17px}
+  .main-play{
+    width:62px;height:62px;
+    box-shadow:0 0 0 5px rgba(201,162,75,.14),0 12px 26px rgba(201,162,75,.35);
+  }
+  .main-play:active{transform:scale(.94)}
+  .speed-btn{min-width:46px;height:34px}
+  .ghost-btn{width:38px;height:38px}
+
+  /* Mini-player becomes a full-width bottom dock on mobile */
+  .mini-player{
+    inset-inline-start:auto;left:12px;right:12px;bottom:12px;max-width:none;
+    transform:translateY(110px);border-radius:20px;padding:10px 14px;
+  }
+  .mini-player.show{transform:translateY(0)}
+  .mini-meta{flex:1;min-width:0}
+  .mini-meta strong{max-width:none}
+
   .tools{flex-direction:column;align-items:stretch}
   .search{max-width:none}
   .filters{justify-content:space-between}
   .download-panel{flex-direction:column;align-items:flex-start}
   .storage-wrap{width:100%;flex:none}
   .toolbar{top:64px}
+}
+@media(max-width:400px){
+  .controls{grid-template-columns:34px 34px 40px 56px 40px 42px;column-gap:6px}
+  .ctl{width:40px;height:40px}
+  .ctl.small{width:34px;height:34px}
+  .main-play{width:56px;height:56px}
+  .speed-btn{min-width:42px;height:32px;font-size:11px}
+  .hero h1{font-size:36px}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}

@@ -2,6 +2,11 @@ const $=s=>document.querySelector(s), audio=$("#audio");
 const DB_NAME="wird-audio-v1", STORE="tracks";
 let db, current=null, repeat=false, deferredInstall=null, activeFilter="all", downloaded=new Set();
 let speedIdx=0; const RATES=[1,1.25,1.5,2,0.75];
+/* Primary: item's direct Archive.org server (fast, no redirect).
+   Fallback: canonical archive.org/download URL (survives server moves). */
+const directURL=id=>"https://ia800605.us.archive.org/14/items/way2sona_20151219_2128/"+String(id).padStart(3,"0")+".mp3";
+let playSeq=0, srcIdx=0;
+const preloader=new Audio(); preloader.preload="metadata";
 const SVG_PLAY='<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
 const SVG_PAUSE='<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 const SVG_PLAY_S='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
@@ -34,16 +39,43 @@ function setMediaSession(s){
     navigator.mediaSession.setActionHandler("nexttrack",()=>playSurah(Math.min(114,s.id+1)));
   }catch(e){}
 }
+function startRemote(s,idx,seq){
+  srcIdx=idx;
+  audio.playbackRate=RATES[speedIdx];
+  audio.src=idx===0?directURL(s.id):s.audio;
+  audio.play().then(()=>{
+    if(seq!==playSeq)return;
+    $("#playBtn").classList.remove("loading");updatePlayer();updateRowStates();
+    localStorage.setItem("wird-last",s.id);preloadNext(s);
+  }).catch(err=>{
+    if(seq!==playSeq||err?.name==="AbortError")return;
+    if(idx===0){console.warn("Direct server failed, falling back:",err?.message);startRemote(s,1,seq)}
+    else{$("#playBtn").classList.remove("loading");updatePlayer();toast("تعذر تشغيل الملف. تحقق من الاتصال ثم حاول مرة أخرى.")}
+  });
+}
+function preloadNext(s){
+  if(!s||s.id>=114)return;
+  const n=window.SURAHS.find(x=>x.id===s.id+1);
+  if(!n||downloaded.has(n.id))return;
+  try{preloader.src=directURL(n.id);preloader.load()}catch(e){}
+}
 async function playSurah(id){
   const s=window.SURAHS.find(x=>x.id===Number(id));if(!s)return;
+  const seq=++playSeq;
   current=s;$("#playBtn").classList.add("loading");
   let saved=null;try{saved=await getTrack(s.id)}catch(e){console.warn("IndexedDB unavailable, streaming instead",e)}
-  if(audio.dataset.blobUrl)URL.revokeObjectURL(audio.dataset.blobUrl);
-  if(saved?.blob){const u=URL.createObjectURL(saved.blob);audio.dataset.blobUrl=u;audio.src=u}
-  else{audio.removeAttribute("src");audio.src=s.audio}
-  audio.playbackRate=RATES[speedIdx];audio.load();
-  audio.play().then(()=>{$("#playBtn").classList.remove("loading");updatePlayer();render();localStorage.setItem("wird-last",s.id)}).catch(()=>{$("#playBtn").classList.remove("loading");toast("تعذر تشغيل الملف. تحقق من الاتصال ثم حاول مرة أخرى.")});
-  $("#player").classList.remove("collapsed");setMediaSession(s);updatePlayer();render();
+  if(seq!==playSeq)return;
+  if(audio.dataset.blobUrl)URL.revokeObjectURL(audio.dataset.blobUrl);delete audio.dataset.blobUrl;
+  $("#player").classList.remove("collapsed");setMediaSession(s);
+  if(saved?.blob){
+    srcIdx=-1;
+    const u=URL.createObjectURL(saved.blob);audio.dataset.blobUrl=u;audio.src=u;audio.playbackRate=RATES[speedIdx];
+    audio.play().then(()=>{if(seq!==playSeq)return;$("#playBtn").classList.remove("loading");updatePlayer();updateRowStates();localStorage.setItem("wird-last",s.id);preloadNext(s)})
+      .catch(()=>{if(seq!==playSeq)return;$("#playBtn").classList.remove("loading");toast("تعذر تشغيل النسخة المحفوظة.")});
+  }else{
+    startRemote(s,0,seq);
+  }
+  updatePlayer();updateRowStates();
 }
 function updatePlayer(){
   if(!current)return;
@@ -59,16 +91,25 @@ function updatePlayer(){
   if("mediaSession" in navigator)navigator.mediaSession.playbackState=playing?"playing":"paused";
   updateMini();
 }
+/* Cheap row-state sync — avoids rebuilding all 114 rows on every play/pause (mobile jank). */
+function updateRowStates(){
+  document.querySelectorAll(".surah-card").forEach(el=>{
+    const isCur=current&&+el.dataset.row===current.id;
+    el.classList.toggle("current",!!isCur);
+    const btn=el.querySelector("[data-play]");
+    if(btn)btn.classList.toggle("playing",!!isCur&&!audio.paused);
+  });
+}
 function togglePlay(){
   if(!current){playSurah(Number(localStorage.getItem("wird-last"))||1);return}
   if(audio.paused)audio.play().catch(()=>toast("تعذر التشغيل"));else audio.pause();
-  updatePlayer();render();
+  updatePlayer();updateRowStates();
 }
 async function downloadSurah(id){
   const s=window.SURAHS.find(x=>x.id===Number(id));if(!s)return;
   if(downloaded.has(s.id)){if(confirm("هذه السورة محفوظة بالفعل. هل تريد حذف النسخة المحفوظة؟")){await removeTrack(s.id);await refreshDownloads();toast("تم حذف النسخة المحفوظة.")}return}
   toast("جارٍ تحميل سورة "+s.name+"…");
-  try{const res=await fetch(s.audio,{mode:"cors"});if(!res.ok)throw Error("HTTP "+res.status);const blob=await res.blob();if(!blob.type.includes("audio")&&blob.size<10000)throw Error("Invalid audio");await saveTrack({id:s.id,name:s.name,blob,size:blob.size,savedAt:Date.now()});await refreshDownloads();toast("تم حفظ سورة "+s.name+" دون اتصال.")}
+  try{let res=null;for(const u of [directURL(s.id),s.audio]){try{const r=await fetch(u,{mode:"cors"});if(r.ok){res=r;break}}catch(e){console.warn("download source failed, trying fallback",u,e)}}if(!res)throw Error("All sources failed");const blob=await res.blob();if(!blob.type.includes("audio")&&blob.size<10000)throw Error("Invalid audio");await saveTrack({id:s.id,name:s.name,blob,size:blob.size,savedAt:Date.now()});await refreshDownloads();toast("تم حفظ سورة "+s.name+" دون اتصال.")}
   catch(e){console.error(e);toast("المصدر لا يسمح بالحفظ المباشر من المتصفح. استخدم رابط التحميل من صفحة السورة.")}
 }
 /* Mini-player visibility: show when the featured player is off-screen */
@@ -97,7 +138,12 @@ $("#miniPlayer").addEventListener("click",e=>{if(e.target.closest("button"))retu
 audio.addEventListener("play",updatePlayer);
 audio.addEventListener("waiting",()=>$("#playBtn").classList.add("loading"));
 audio.addEventListener("playing",()=>$("#playBtn").classList.remove("loading"));
-audio.addEventListener("pause",()=>{updatePlayer();render()});
+audio.addEventListener("pause",()=>{updatePlayer();updateRowStates()});
+audio.addEventListener("error",()=>{
+  if(!current||audio.dataset.blobUrl)return;
+  if(srcIdx===0){console.warn("Audio stream error, falling back to archive.org/download");startRemote(current,1,playSeq)}
+  else if(srcIdx===1){$("#playBtn").classList.remove("loading");toast("تعذر تشغيل الملف. تحقق من الاتصال ثم حاول مرة أخرى.")}
+});
 audio.addEventListener("timeupdate",()=>{if(!audio.duration)return;$("#seek").value=audio.currentTime/audio.duration*100;$("#currentTime").textContent=fmt(audio.currentTime);$("#duration").textContent=fmt(audio.duration)});
 $("#seek").oninput=e=>{if(audio.duration)audio.currentTime=audio.duration*e.target.value/100};
 audio.addEventListener("ended",()=>{if(repeat){audio.currentTime=0;audio.play()}else if(current?.id<114)playSurah(current.id+1)});

@@ -1,4 +1,4 @@
-const CACHE = "wird-shell-v4";
+const CACHE = "wird-shell-v6";
 const CORE = ["./", "./index.html", "./css/style.css", "./js/surahs.js", "./js/app.js", "./manifest.json", "./assets/icon.svg", "./assets/icon-192.png", "./assets/icon-512.png"];
 
 self.addEventListener("install", e => e.waitUntil(
