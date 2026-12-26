@@ -183,18 +183,19 @@ footer{text-align:center;padding:40px 0 10px;color:var(--muted);font-size:11px;l
 footer a{color:var(--gold2);text-decoration:none}
 footer a:hover{text-decoration:underline}
 
-.sleep-menu{position:absolute;bottom:calc(100% + 12px);inset-inline-start:50%;transform:translateX(50%);width:min(320px,calc(100vw - 32px));padding:14px 16px;border-radius:18px;background:rgba(10,29,24,.95);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line2);box-shadow:var(--shadow);z-index:60;display:none}
+.sleep-menu{position:absolute;bottom:calc(100% + 12px);inset-inline-start:50%;transform:translateX(-50%);width:min(280px,calc(100vw - 32px));padding:16px;border-radius:20px;background:rgba(10,29,24,.98);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line2);box-shadow:var(--shadow);z-index:60;display:none}
 .sleep-menu.show{display:block}
-.sleep-title{font-size:12px;color:var(--muted);margin-bottom:10px;text-align:center}
-.sleep-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.sleep-chips .chip{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:13px;font-family:inherit}
-.sleep-chips .chip:hover{border-color:var(--gold2);color:var(--gold2)}
-.sleep-chips .chip.active{background:var(--gold2);color:#15231b;border-color:var(--gold2)}
-.sleep-custom{display:flex;gap:8px;margin-top:10px}
-.sleep-custom input{flex:1;min-width:0;padding:6px 10px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);font-family:inherit;font-size:13px}
-.sleep-cancel{display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);cursor:pointer;font-family:inherit;font-size:12px}
+.sleep-title{font-size:12px;color:var(--muted);margin-bottom:12px;text-align:center;font-weight:500}
+.sleep-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sleep-chips .chip{border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--text);border-radius:10px;padding:8px 4px;cursor:pointer;font-size:12px;font-family:inherit;transition:all .2s}
+.sleep-chips .chip:hover{border-color:var(--gold);color:var(--gold)}
+.sleep-chips .chip.active{background:var(--gold);color:#0a1d18;border-color:var(--gold);font-weight:600}
+.sleep-custom{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line2)}
+.sleep-custom input{flex:1;min-width:0;padding:8px 12px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--text);font-family:inherit;font-size:13px}
+.sleep-custom button{background:var(--gold);color:#0a1d18;border:0;padding:0 12px;border-radius:10px;font-weight:600;cursor:pointer}
+.sleep-cancel{display:block;margin:16px auto 0;background:none;border:0;color:var(--muted);cursor:pointer;font-family:inherit;font-size:12px;text-decoration:underline}
 .sleep-cancel:hover{color:#ff8a8a}
-body.light .sleep-menu{background:rgba(253,251,242,.96)}
+body.light .sleep-menu{background:rgba(253,251,242,.98)}
 .toast{
   position:fixed;z-index:60;top:76px;inset-inline-start:50%;transform:translate(50%,-8px);
   background:linear-gradient(120deg,var(--gold2),var(--gold));color:#15231b;border-radius:30px;
