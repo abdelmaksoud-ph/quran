@@ -1,5 +1,14 @@
 const $=s=>document.querySelector(s), audio=$("#audio");
-const DB_NAME="wird-audio-v1", STORE="tracks";let db, current=null, repeat=false, deferredInstall=null, activeFilter="all", downloaded=new Set();
+const DB_NAME="wird-audio-v1", STORE="tracks";
+let db, current=null, repeat=false, deferredInstall=null, activeFilter="all", downloaded=new Set();
+let speedIdx=0; const RATES=[1,1.25,1.5,2,0.75];
+const SVG_PLAY='<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+const SVG_PAUSE='<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+const SVG_PLAY_S='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+const SVG_PAUSE_S='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+const SVG_DL='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
+const SVG_OK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const SVG_ROW_PLAY='<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
 const fmt=t=>{if(!Number.isFinite(t))return"0:00";return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0")};
 function toast(s){const el=$("#toast");el.textContent=s;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("show"),2600)}
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:"id"});r.onsuccess=()=>{db=r.result;resolve(db)};r.onerror=()=>reject(r.error)})}
@@ -8,26 +17,98 @@ async function getTrack(id){return dbReq("readonly",s=>s.get(id))}
 async function allTracks(){return dbReq("readonly",s=>s.getAll())}
 async function saveTrack(track){return dbReq("readwrite",s=>s.put(track))}
 async function removeTrack(id){return dbReq("readwrite",s=>s.delete(id))}
-function render(){const q=$("#searchInput").value.trim();let list=window.SURAHS.filter(s=>(!q||s.name.includes(q)||String(s.id)===q)&& (activeFilter==="all"||activeFilter===s.type||(activeFilter==="downloaded"&&downloaded.has(s.id))));$("#surahCount").textContent=list.length+" سورة";$("#surahGrid").innerHTML=list.length?list.map(s=>`<article class="surah-card"><div class="surah-number"><span>${s.id}</span></div><div class="surah-info"><strong>${s.name}</strong><small>${s.type} • ${s.ayahs} آية ${downloaded.has(s.id)?"• محفوظة":""}</small></div><div class="card-actions"><button class="mini-btn" data-download="${s.id}" title="حفظ دون اتصال">${downloaded.has(s.id)?"✓":"⇩"}</button><button class="mini-btn ${current?.id===s.id&&!audio.paused?"playing":""}" data-play="${s.id}" title="استماع">▶</button></div></article>`).join(""):'<div class="empty">لا توجد نتائج مطابقة.</div>'}
-async function refreshDownloads(){const rows=await allTracks();downloaded=new Set(rows.map(x=>x.id));$("#storageLabel").textContent=downloaded.size+" سورة محفوظة";$("#storageText").textContent=downloaded.length?`لديك ${downloaded.length} سورة جاهزة للاستماع دون اتصال.`:"حمّل السور التي تحبها لتستمع إليها في أي وقت.";$("#storageBar").style.width=(downloaded.size/114*100)+"%";render()}
-async function playSurah(id){const s=window.SURAHS.find(x=>x.id===Number(id));if(!s)return;current=s;const saved=await getTrack(s.id);if(audio.dataset.blobUrl)URL.revokeObjectURL(audio.dataset.blobUrl);if(saved?.blob){const u=URL.createObjectURL(saved.blob);audio.dataset.blobUrl=u;audio.src=u}else{audio.removeAttribute("src");audio.src=s.audio}audio.load();audio.play().then(()=>{updatePlayer();render();localStorage.setItem("wird-last",s.id)}).catch(()=>{toast("تعذر تشغيل الملف. تحقق من الاتصال أو افتح صفحة المصدر.");window.open(s.sourcePage,"_blank","noopener")});$("#player").classList.remove("collapsed")}
-function updatePlayer(){if(!current)return;$("#playerTitle").textContent=current.name;$("#playBtn").textContent=audio.paused?"▶":"Ⅱ";$("#continueName").textContent="سورة "+current.name;$("#continueHint").textContent="الشيخ الشحات محمد أنور • "+current.ayahs+" آية"}
-async function downloadSurah(id){const s=window.SURAHS.find(x=>x.id===Number(id));if(!s)return;if(downloaded.has(s.id)){if(confirm("هذه السورة محفوظة بالفعل. هل تريد حذف النسخة المحفوظة؟")){await removeTrack(s.id);await refreshDownloads();toast("تم حذف النسخة المحفوظة.");}return}
-toast("جارٍ تحميل سورة "+s.name+"…");try{const res=await fetch(s.audio,{mode:"cors"});if(!res.ok)throw Error("HTTP "+res.status);const blob=await res.blob();if(!blob.type.includes("audio")&&blob.size<10000)throw Error("Invalid audio");await saveTrack({id:s.id,name:s.name,blob,size:blob.size,savedAt:Date.now()});await refreshDownloads();toast("تم حفظ سورة "+s.name+" دون اتصال.");}catch(e){console.error(e);toast("المصدر لا يسمح بالحفظ المباشر من المتصفح. استخدم رابط التحميل من صفحة السورة.");window.open(s.sourcePage,"_blank","noopener")}}
-$("#surahGrid").addEventListener("click",e=>{const p=e.target.closest("[data-play]"),d=e.target.closest("[data-download]");if(p)playSurah(p.dataset.play);if(d)downloadSurah(d.dataset.download)});
-$("#searchInput").addEventListener("input",render);document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeFilter=b.dataset.filter;render()}));
-$("#playBtn").onclick=()=>{if(!current){playSurah(1);return}if(audio.paused)audio.play().catch(()=>toast("تعذر التشغيل"));else audio.pause();updatePlayer();render()};
-$("#continueBtn").onclick=()=>current?$("#playBtn").click():playSurah(Number(localStorage.getItem("wird-last"))||1);
-$("#prevBtn").onclick=()=>playSurah(Math.max(1,(current?.id||2)-1));$("#nextBtn").onclick=()=>playSurah(Math.min(114,(current?.id||0)+1));
+function render(){
+  const q=$("#searchInput").value.trim();
+  let list=window.SURAHS.filter(s=>(!q||s.name.includes(q)||String(s.id)===q)&&(activeFilter==="all"||activeFilter===s.type||(activeFilter==="downloaded"&&downloaded.has(s.id))));
+  $("#surahCount").textContent=list.length+" سورة";
+  $("#surahGrid").innerHTML=list.length?list.map(s=>`<article class="surah-card ${current?.id===s.id?"current":""}" data-row="${s.id}"><div class="surah-number"><span>${s.id}</span></div><div class="surah-info"><strong>${s.name}</strong><small>${s.type} • ${s.ayahs} آية${downloaded.has(s.id)?" • محفوظة":""}</small></div><div class="card-actions"><button class="mini-btn ${downloaded.has(s.id)?"saved":""}" data-download="${s.id}" title="${downloaded.has(s.id)?"حذف النسخة المحفوظة":"حفظ دون اتصال"}" aria-label="حفظ دون اتصال">${downloaded.has(s.id)?SVG_OK:SVG_DL}</button><button class="mini-btn play-btn ${current?.id===s.id&&!audio.paused?"playing":""}" data-play="${s.id}" title="استماع" aria-label="استماع">${SVG_ROW_PLAY}</button></div></article>`).join(""):'<div class="empty">لا توجد نتائج مطابقة.</div>';
+}
+async function refreshDownloads(){const rows=await allTracks();downloaded=new Set(rows.map(x=>x.id));$("#storageLabel").textContent=downloaded.size+" سورة محفوظة";$("#storageText").textContent=downloaded.size?`لديك ${downloaded.size} سورة جاهزة للاستماع دون اتصال.`:"حمّل السور التي تحبها لتستمع إليها في أي وقت.";$("#storageBar").style.width=(downloaded.size/114*100)+"%";render()}
+function setMediaSession(s){
+  if(!("mediaSession" in navigator)||!s)return;
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({title:"سورة "+s.name,artist:"الشحات محمد أنور",album:"وِرد | المصحف المرتل",artwork:[{src:"./assets/icon.svg",sizes:"any",type:"image/svg+xml"}]});
+    navigator.mediaSession.setActionHandler("play",()=>togglePlay());
+    navigator.mediaSession.setActionHandler("pause",()=>audio.pause());
+    navigator.mediaSession.setActionHandler("previoustrack",()=>playSurah(Math.max(1,s.id-1)));
+    navigator.mediaSession.setActionHandler("nexttrack",()=>playSurah(Math.min(114,s.id+1)));
+  }catch(e){}
+}
+async function playSurah(id){
+  const s=window.SURAHS.find(x=>x.id===Number(id));if(!s)return;
+  current=s;$("#playBtn").classList.add("loading");
+  let saved=null;try{saved=await getTrack(s.id)}catch(e){console.warn("IndexedDB unavailable, streaming instead",e)}
+  if(audio.dataset.blobUrl)URL.revokeObjectURL(audio.dataset.blobUrl);
+  if(saved?.blob){const u=URL.createObjectURL(saved.blob);audio.dataset.blobUrl=u;audio.src=u}
+  else{audio.removeAttribute("src");audio.src=s.audio}
+  audio.playbackRate=RATES[speedIdx];audio.load();
+  audio.play().then(()=>{$("#playBtn").classList.remove("loading");updatePlayer();render();localStorage.setItem("wird-last",s.id)}).catch(()=>{$("#playBtn").classList.remove("loading");toast("تعذر تشغيل الملف. تحقق من الاتصال ثم حاول مرة أخرى.")});
+  $("#player").classList.remove("collapsed");setMediaSession(s);updatePlayer();render();
+}
+function updatePlayer(){
+  if(!current)return;
+  const playing=!audio.paused;
+  $("#playerTitle").textContent="سورة "+current.name;
+  $("#miniTitle").textContent="سورة "+current.name;
+  $("#playBtn").innerHTML=playing?SVG_PAUSE:SVG_PLAY;
+  $("#miniPlayBtn").innerHTML=playing?SVG_PAUSE_S:SVG_PLAY_S;
+  document.body.classList.toggle("playing",playing);
+  $("#continueName").textContent="تابع: سورة "+current.name;
+  $("#continueHint").textContent="الشيخ الشحات محمد أنور • "+current.ayahs+" آية";
+  document.title=(playing?"▶ ":"")+"سورة "+current.name+" | الشحات محمد أنور";
+  if("mediaSession" in navigator)navigator.mediaSession.playbackState=playing?"playing":"paused";
+  updateMini();
+}
+function togglePlay(){
+  if(!current){playSurah(Number(localStorage.getItem("wird-last"))||1);return}
+  if(audio.paused)audio.play().catch(()=>toast("تعذر التشغيل"));else audio.pause();
+  updatePlayer();render();
+}
+async function downloadSurah(id){
+  const s=window.SURAHS.find(x=>x.id===Number(id));if(!s)return;
+  if(downloaded.has(s.id)){if(confirm("هذه السورة محفوظة بالفعل. هل تريد حذف النسخة المحفوظة؟")){await removeTrack(s.id);await refreshDownloads();toast("تم حذف النسخة المحفوظة.")}return}
+  toast("جارٍ تحميل سورة "+s.name+"…");
+  try{const res=await fetch(s.audio,{mode:"cors"});if(!res.ok)throw Error("HTTP "+res.status);const blob=await res.blob();if(!blob.type.includes("audio")&&blob.size<10000)throw Error("Invalid audio");await saveTrack({id:s.id,name:s.name,blob,size:blob.size,savedAt:Date.now()});await refreshDownloads();toast("تم حفظ سورة "+s.name+" دون اتصال.")}
+  catch(e){console.error(e);toast("المصدر لا يسمح بالحفظ المباشر من المتصفح. استخدم رابط التحميل من صفحة السورة.")}
+}
+/* Mini-player visibility: show when the featured player is off-screen */
+let playerVisible=true;
+function updateMini(){$("#miniPlayer").classList.toggle("show",!playerVisible&&!!current)}
+new IntersectionObserver(en=>{playerVisible=en[0].isIntersecting;updateMini()},{threshold:0.05}).observe($("#player"));
+
+$("#surahGrid").addEventListener("click",e=>{
+  const d=e.target.closest("[data-download]");if(d){downloadSurah(d.dataset.download);return}
+  const p=e.target.closest("[data-play]");if(p){playSurah(p.dataset.play);return}
+  const r=e.target.closest("[data-row]");if(r)playSurah(r.dataset.row);
+});
+$("#searchInput").addEventListener("input",render);
+document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeFilter=b.dataset.filter;render()}));
+$("#playBtn").onclick=togglePlay;
+$("#miniPlayBtn").onclick=togglePlay;
+$("#continueBtn").onclick=()=>current?togglePlay():playSurah(Number(localStorage.getItem("wird-last"))||1);
+$("#prevBtn").onclick=()=>playSurah(Math.max(1,(current?.id||2)-1));
+$("#nextBtn").onclick=()=>playSurah(Math.min(114,(current?.id||0)+1));
+$("#miniNextBtn").onclick=()=>playSurah(Math.min(114,(current?.id||0)+1));
 $("#repeatBtn").onclick=()=>{repeat=!repeat;$("#repeatBtn").classList.toggle("active",repeat);toast(repeat?"تم تفعيل تكرار السورة":"تم إيقاف التكرار")};
+$("#speedBtn").onclick=()=>{speedIdx=(speedIdx+1)%RATES.length;audio.playbackRate=RATES[speedIdx];$("#speedBtn").textContent=RATES[speedIdx]+"×";toast("سرعة التلاوة "+RATES[speedIdx]+"×")};
 $("#downloadCurrent").onclick=()=>current&&downloadSurah(current.id);
 $("#closePlayer").onclick=()=>$("#player").classList.toggle("collapsed");
-audio.addEventListener("play",updatePlayer);audio.addEventListener("pause",()=>{$("#playBtn").textContent="▶";render()});audio.addEventListener("timeupdate",()=>{if(!audio.duration)return;$("#seek").value=audio.currentTime/audio.duration*100;$("#currentTime").textContent=fmt(audio.currentTime);$("#duration").textContent=fmt(audio.duration)});
+$("#miniPlayer").addEventListener("click",e=>{if(e.target.closest("button"))return;$("#player").classList.remove("collapsed");$("#player").scrollIntoView({behavior:"smooth",block:"center"})});
+audio.addEventListener("play",updatePlayer);
+audio.addEventListener("waiting",()=>$("#playBtn").classList.add("loading"));
+audio.addEventListener("playing",()=>$("#playBtn").classList.remove("loading"));
+audio.addEventListener("pause",()=>{updatePlayer();render()});
+audio.addEventListener("timeupdate",()=>{if(!audio.duration)return;$("#seek").value=audio.currentTime/audio.duration*100;$("#currentTime").textContent=fmt(audio.currentTime);$("#duration").textContent=fmt(audio.duration)});
 $("#seek").oninput=e=>{if(audio.duration)audio.currentTime=audio.duration*e.target.value/100};
 audio.addEventListener("ended",()=>{if(repeat){audio.currentTime=0;audio.play()}else if(current?.id<114)playSurah(current.id+1)});
-$("#themeBtn").onclick=()=>{document.body.classList.toggle("light");localStorage.setItem("wird-theme",document.body.classList.contains("light")?"light":"dark")};
-if(localStorage.getItem("wird-theme")==="light")document.body.classList.add("light");
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space"&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||"")){e.preventDefault();togglePlay()}
+});
+function applyTheme(light){document.body.classList.toggle("light",light);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=light?"#f4f1e6":"#06110f"}
+$("#themeBtn").onclick=()=>{applyTheme(!document.body.classList.contains("light"));localStorage.setItem("wird-theme",document.body.classList.contains("light")?"light":"dark")};
+applyTheme(localStorage.getItem("wird-theme")==="light");
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("#installBtn").hidden=false});
 $("#installBtn").onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("#installBtn").hidden=true};
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
-(async()=>{try{await openDB();await refreshDownloads();const last=Number(localStorage.getItem("wird-last"));if(last){current=window.SURAHS.find(s=>s.id===last);updatePlayer()}}catch(e){console.error(e);toast("التخزين المحلي غير متاح في هذا المتصفح.")}})();
+render();
+(async()=>{try{await openDB();await refreshDownloads();const last=Number(localStorage.getItem("wird-last"));if(last){current=window.SURAHS.find(s=>s.id===last);if(current)updatePlayer()}}catch(e){console.error(e);render();toast("التخزين المحلي غير متاح في هذا المتصفح. الاستماع يعمل كالمعتاد.")}})();
