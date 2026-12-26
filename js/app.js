@@ -163,7 +163,7 @@ audio.addEventListener("error",()=>{
 });
 audio.addEventListener("timeupdate",()=>{if(!audio.duration)return;$("#seek").value=audio.currentTime/audio.duration*100;$("#currentTime").textContent=fmt(audio.currentTime);$("#duration").textContent=fmt(audio.duration)});
 $("#seek").oninput=e=>{if(audio.duration)audio.currentTime=audio.duration*e.target.value/100};
-audio.addEventListener("ended",()=>{if(repeat){audio.currentTime=0;audio.play()}else if(current?.id<114)playSurah(current.id+1)});
+audio.addEventListener("ended",()=>{if(sleepEndMode){sleepClear();return}if(repeat){audio.currentTime=0;audio.play()}else if(current?.id<114)playSurah(current.id+1)});
 document.addEventListener("keydown",e=>{
   if(e.code==="Space"&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||"")){e.preventDefault();togglePlay()}
 });
@@ -173,3 +173,8 @@ applyTheme(localStorage.getItem("wird-theme")==="light");
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
 render();syncFromAPI();
 (async()=>{try{await openDB();await refreshDownloads();const last=Number(localStorage.getItem("wird-last"));if(last){current=window.SURAHS.find(s=>s.id===last);if(current)updatePlayer()}}catch(e){console.error(e);render();toast("التخزين المحلي غير متاح في هذا المتصفح. الاستماع يعمل كالمعتاد.")}})();
+$("#sleepBtn").onclick=e=>{e.stopPropagation();const m=$("#sleepMenu");m.hidden=!m.hidden;m.classList.toggle("show",!m.hidden)};
+document.querySelectorAll(".sleep-chips .chip").forEach(c=>c.onclick=()=>{if(c.dataset.end){sleepSetEnd()}else{sleepSetMinutes(+c.dataset.min)}});
+$("#sleepCancel").onclick=()=>{sleepClear();$("#sleepMenu").classList.remove("show");$("#sleepMenu").hidden=true;toast("تم إلغاء المؤقّت")};
+document.addEventListener("click",e=>{if(!e.target.closest("#sleepMenu,#sleepBtn")){$("#sleepMenu").classList.remove("show");$("#sleepMenu").hidden=true}});
+
