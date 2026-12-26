@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>mobile-harness</title>
+<style>body{margin:0;background:#222} iframe{width:390px;height:844px;border:0;display:block}</style>
+</head>
+<body>
+<iframe id="f" src="./index.html"></iframe>
+<pre id="out" style="color:#fff;font:12px monospace"></pre>
+<script>
+const f = document.getElementById("f");
+f.addEventListener("load", () => {
+  const d = f.contentDocument, w = f.contentWindow;
+  setTimeout(() => {
+    d.querySelector('[data-row="36"] [data-play]').click();
+    setTimeout(() => {
+      d.querySelector("#sleepBtn").click();
+      setTimeout(() => {
+        const dock = d.querySelector("#player").getBoundingClientRect();
+        const menu = d.querySelector("#sleepMenu").getBoundingClientRect();
+        const vw = w.innerWidth;
+        const c = r => ({ left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), centerOffsetFromViewportCenter: Math.round((r.left + r.right) / 2 - vw / 2) });
+        document.getElementById("out").textContent = JSON.stringify({ vw, dock: c(dock), menu: c(menu), controls: [...d.querySelectorAll(".controls > button")].map(b => { const r = b.getBoundingClientRect(); return [b.id, Math.round(r.left), Math.round(r.right), Math.round(r.top)]; }) }, null, 1);
+      }, 600);
+    }, 800);
+  }, 900);
+});
+</script>
+</body></html>
