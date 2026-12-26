@@ -124,6 +124,12 @@ function togglePlay(){
   if(audio.paused)audio.play().catch(()=>toast("تعذر التشغيل"));else audio.pause();
   updatePlayer();updateRowStates();
 }
+
+/* ── Sleep timer ─────────────────────────────────────────────────── */
+let sleepTimer=null, sleepEndMode=false, sleepRemaining=0, sleepTick=null;
+function sleepClear(){if(sleepTimer){clearTimeout(sleepTimer);sleepTimer=null};if(sleepTick){clearInterval(sleepTick);sleepTick=null};sleepEndMode=false;sleepRemaining=0;document.querySelectorAll(".sleep-chips .chip").forEach(c=>c.classList.remove("active"))}
+function sleepSetMinutes(min){sleepClear();sleepRemaining=min*60;sleepEndMode=false;document.querySelectorAll(".sleep-chips .chip").forEach(c=>{c.classList.toggle("active",+c.dataset.min===min)});$("#sleepMenu").classList.remove("show");$("#sleepMenu").hidden=true;toast("مؤقّت النوم: "+min+" دقيقة");sleepTick=setInterval(()=>{sleepRemaining--;if(sleepRemaining<=0){sleepClear();audio.pause();updatePlayer();toast("أوقف المؤقّت التشغيل")}},1000);sleepTimer=setTimeout(()=>{sleepClear();audio.pause();updatePlayer();toast("أوقف المؤقّت التشغيل")},min*60*1000)}
+function sleepSetEnd(){sleepClear();sleepEndMode=true;document.querySelectorAll(".sleep-chips .chip").forEach(c=>{c.classList.toggle("active",c.dataset.end==="1")});$("#sleepMenu").classList.remove("show");$("#sleepMenu").hidden=true;toast("سيتوقف بعد نهاية السورة")}
 async function downloadSurah(id){
   const s=window.SURAHS.find(x=>x.id===Number(id));if(!s)return;
   if(downloaded.has(s.id)){if(confirm("هذه السورة محفوظة بالفعل. هل تريد حذف النسخة المحفوظة؟")){await removeTrack(s.id);await refreshDownloads();toast("تم حذف النسخة المحفوظة.")}return}

@@ -119,7 +119,22 @@
     <button id="nextBtn" class="ctl" aria-label="السورة التالية">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 6h2v12H6zM20 6v12L9.5 12z"/></svg>
     </button>
+    <button id="sleepBtn" class="ctl small" title="مؤقّت النوم" aria-label="مؤقّت النوم">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+    </button>
     <button id="speedBtn" class="speed-btn" title="سرعة التلاوة" aria-label="سرعة التلاوة">1×</button>
+  </div>
+  <div id="sleepMenu" class="sleep-menu" hidden>
+    <div class="sleep-title">مؤقّت النوم — سيتوقف التشغيل بعد</div>
+    <div class="sleep-chips">
+      <button class="chip" data-min="15">15 دقيقة</button>
+      <button class="chip" data-min="30">30 دقيقة</button>
+      <button class="chip" data-min="60">60 دقيقة</button>
+      <button class="chip" data-min="90">90 دقيقة</button>
+      <button class="chip" data-min="120">120 دقيقة</button>
+      <button class="chip" data-end="1">نهاية السورة</button>
+    </div>
+    <button id="sleepCancel" class="sleep-cancel">إلغاء المؤقّت</button>
   </div>
   <audio id="audio" preload="metadata"></audio>
 </div>
